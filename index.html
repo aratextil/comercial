@@ -242,6 +242,10 @@ button.area:not(.off):hover{border-color:var(--blue)}
 .leg div{display:flex;align-items:center;gap:6px}
 .leg i{width:10px;height:10px;border-radius:2px;flex:none}
 .leg b{margin-left:auto;padding-left:8px;white-space:nowrap}
+.p-tab-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.btn-xls{border-color:#1E7B45;color:#1E7B45}
+.btn-xls:hover{background:#1E7B45;color:#fff;border-color:#1E7B45}
+[data-tema="escuro"] .btn-xls{border-color:#4CC38A;color:#4CC38A}
 .tab-mes-wrap{overflow:auto;border:1px solid var(--line);border-radius:8px;max-height:680px}
 .tab-mes{border-collapse:separate;border-spacing:0;font-size:12px;width:100%}
 .tab-mes th{background:var(--navy);color:#fff;font-weight:600;padding:6px 6px;text-align:center;white-space:nowrap;position:sticky;top:0;z-index:2}
@@ -285,7 +289,6 @@ button.area:not(.off):hover{border-color:var(--blue)}
 .op:not(:has(input[name=fmt]:checked)) .subop{opacity:.45;pointer-events:none}
 .rodape-nota{margin-top:16px;font-size:12px;color:var(--muted);line-height:1.6}
 
-
 /* painéis preenchem a altura da linha */
 .g2>.painel,.gr2>.painel,.gr3>.painel{display:flex;flex-direction:column}
 .g2 .hb,.gr2 .hb,.gr3 .hb{flex:1;grid-auto-rows:minmax(24px,1fr);align-content:stretch}
@@ -301,6 +304,7 @@ button.area:not(.off):hover{border-color:var(--blue)}
 .p-ating .ating{flex:1}
 .p-ating .gauge{max-width:270px}
 @media (max-width:780px){.g2 .hb,.gr2 .hb,.gr3 .hb{grid-auto-rows:minmax(24px,auto)}.hb .fi{height:18px}.gr2 .donut{width:140px}}
+
 /* ============ RESPONSIVO ============ */
 @media (max-width:1380px){
   .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -500,8 +504,7 @@ const ICONES = {
   FILTRO:'<path d="M3 5h18l-7 8v6l-4 2v-8z"/>',
   X:'<path d="M6 6l12 12M18 6 6 18"/>',
   SETA:'<path d="m6 9 6 6 6-6"/>',
-  IMG:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
-  PDF:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 14h1.5a1.5 1.5 0 0 0 0-3H9v6"/>'
+  XLS:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 9v12"/><path d="m12.5 12.5 4 5M16.5 12.5l-4 5"/>'
 };
 
 /* ================= UTILIDADES ================= */
@@ -537,7 +540,7 @@ function serialParaData(v){
   const i = String(v).match(/^(\d{4})-(\d{2})-(\d{2})/); if (i) return {a:+i[1], m:+i[2], d:+i[3]};
   return null;
 }
-/* data e hora (para a carteira): serial do Excel com fração ou texto "dd/mm/aaaa hh:mm" */
+/* data e hora (carteira): serial do Excel com fração ou texto "dd/mm/aaaa hh:mm" */
 function lerDataHora(v){
   if (v === '' || v == null) return null;
   const n = Number(v);
@@ -900,7 +903,6 @@ $('arqFarol').addEventListener('change', async ev => {
 /* =====================================================================
    FAROL — filtros (seleção múltipla; conjunto vazio = todos)
    ===================================================================== */
-const CHAVES_F = ['anos','meses','dias','prod','praca','cprod','ccli'];
 function estadoInicial(){
   return {anos:new Set([FB.max.a]), meses:new Set([FB.max.m]), dias:new Set(), prod:new Set(), praca:new Set(), cprod:new Set(), ccli:new Set()};
 }
@@ -912,6 +914,9 @@ function paresSel(f){
   anos.forEach(a => meses.forEach(m => { const ym = a*100 + m; if (FB.porYm.has(ym) || FB.metaYm.has(ym)) out.push({a, m, ym}); }));
   return out.sort((x,y) => x.ym - y.ym);
 }
+const diasDisp = P => { const s = new Set(); P.forEach(p => (FB.porYm.get(p.ym) || []).forEach(r => s.add(r.d))); return s; };
+/* dias marcados formam um bloco do dia 1 até o dia k (considerando só os dias com venda) */
+function blocoDias(ds, disp){ if (!ds.length) return 0; const k = Math.max(...ds); for (const d of disp) if (d <= k && !ds.includes(d)) return 0; return k; }
 function opcoes(chave){
   const f = FS;
   if (chave === 'anos') return FB.anos.map(a => ({v:a, t:String(a)}));
@@ -921,7 +926,7 @@ function opcoes(chave){
     return [...ms].sort((x,y) => x-y).map(m => ({v:m, t:MESES[m-1]}));
   }
   if (chave === 'dias'){
-    const ds = new Set(); paresSel({...f, dias:new Set()}).forEach(p => (FB.porYm.get(p.ym) || []).forEach(r => ds.add(r.d)));
+    const ds = diasDisp(paresSel({...f, dias:new Set()}));
     return [...ds].sort((x,y) => x-y).map(d => ({v:d, t:'Dia ' + dois(d)}));
   }
   if (chave === 'prod'){ const o = []; Object.keys(FB.arvore).sort().forEach(mc => FB.arvore[mc].forEach(ml => o.push({v:mc+'|'+ml, t:titulo(ml), mc}))); return o; }
@@ -946,9 +951,6 @@ function resumoFiltro(chave){
   }
   return v.length === 1 ? (ops.find(o => o.v === v[0])?.t || v[0]) : `${v.length} selecionados`;
 }
-const diasDisp = P => { const s = new Set(); P.forEach(p => (FB.porYm.get(p.ym) || []).forEach(r => s.add(r.d))); return s; };
-/* dias marcados formam um bloco do dia 1 até o dia k (considerando só os dias com venda) */
-function blocoDias(ds, disp){ if (!ds.length) return 0; const k = Math.max(...ds); for (const d of disp) if (d <= k && !ds.includes(d)) return 0; return k; }
 const passaDim = (r, f) => (!f.prod.size || f.prod.has(r.k)) && (!f.praca.size || f.praca.has(r.praca)) && (!f.cprod.size || f.cprod.has(r.cprod)) && (!f.ccli.size || f.ccli.has(r.ccli));
 const passaMeta = (x, f) => !f.prod.size || f.prod.has(x.k);
 const filtrosCliente = f => f.praca.size || f.cprod.size || f.ccli.size;
@@ -1089,7 +1091,6 @@ function renderFarol(){
       <div class="kv ${mkCor}">${isFinite(mkp) ? reais(mkp) : '—'}</div><div class="ks">Meta: <b>${isFinite(mkMeta) ? reais(mkMeta) : '—'}</b><br>${isFinite(mkp) && isFinite(mkMeta) ? `Diferença: <b class="${mkp>=mkMeta?'var-up':'var-dn'}">${sinal(mkp-mkMeta,2)}</b>` : ''}</div></div>
   </div>`;
 
-  // atingimento
   let linhasAt = `<tr><td>Realizado ${iTip(`${tons(K.S.q,3)} ÷ meta ${tons(K.meta,3)} = ${pct(K.ating,1)}`)}</td><td>${tons(K.S.q,2)} (${pct(K.ating)})</td></tr>
     <tr><td>Meta do período</td><td>${tons(K.meta,2)}</td></tr>`;
   if (uni){
@@ -1108,7 +1109,6 @@ function renderFarol(){
   const porPraca = [...agrupa(K.cur, 'praca')].sort((x,y) => (x[0]===FAROL.pendentePraca) - (y[0]===FAROL.pendentePraca) || y[1].q - x[1].q);
   const pPraca = `<div class="painel"><h2>Venda por praça</h2><p class="desc">Volume no período (t)</p>${barrasH(porPraca.map(([k,o]) => ({l:titulo(k), v:o.q, c: k===FAROL.pendentePraca ? 'var(--muted)' : 'var(--blue)', tip:`${titulo(k)}: ${tons(o.q,2)} (${pct(o.q/K.S.q,1)})`})))}</div>`;
 
-  // metas x atingimento por marca
   const metaMarca = new Map(); K.metaRows.forEach(x => metaMarca.set(x.marca, (metaMarca.get(x.marca)||0) + x.meta));
   const realMarca = agrupa(K.cur, 'marca');
   const mkList = [...new Set([...metaMarca.keys(), ...realMarca.keys()])].sort().map(mc => ({mc, meta:metaMarca.get(mc)||0, real:(realMarca.get(mc)||{q:0}).q})).filter(x => x.meta || x.real);
@@ -1161,7 +1161,8 @@ function renderFarol(){
   </div>`;
 }
 
-function tabelaMensal(f){
+/* ---------- tabela mensal: dados usados pela tela e pelo Excel ---------- */
+function dadosTabela(f){
   const a = f.anos.size === 1 ? [...f.anos][0] : f.anos.size ? Math.max(...f.anos) : FB.max.a;
   const ymMax = FB.max.ym;
   const reaisM = new Map();
@@ -1172,32 +1173,125 @@ function tabelaMensal(f){
   [...reaisM.keys(), ...metasM.keys()].forEach(k => { const [mc, ml] = k.split('|'); (estrutura[mc] = estrutura[mc] || new Set()).add(ml); });
   const marcasT = Object.keys(estrutura).sort();
   const mesYTD = a < Math.floor(ymMax/100) ? 12 : a === Math.floor(ymMax/100) ? ymMax % 100 : 0;
-  const fmt = n => nf(n, 0);
-  const linha = (rot, cls, getM, getR, mc) => {
-    let tdM = '', tm = 0, ytdM = 0, ytdR = 0;
-    for (let m = 1; m <= 12; m++){
-      const me = getM(m), re = getR(m); tm += me; if (m <= mesYTD){ ytdM += me; ytdR += re; }
-      const fut = a*100+m > ymMax;
-      tdM += `<td class="sep">${fmt(me)}</td><td class="${fut ? 'fut' : ''}">${fut ? '–' : fmt(re)}</td>`;
-    }
-    const dif = ytdR - ytdM, p = div(ytdR, ytdM);
-    const st = mc ? (() => { const [c, ct, pp] = corMarca(mc); return ` style="--c:${c};--ct:${ct};--p:${pp}%"`; })() : '';
-    return `<tr class="${cls}"${st}><td>${esc(rot)}</td>${tdM}<td class="sep">${fmt(tm)}</td><td>${fmt(ytdM)}</td><td>${fmt(ytdR)}</td>
-      <td class="${Number(dif.toFixed(0))<0?'neg':'pos'}">${fmt(dif)}</td><td class="${p<1?'neg':'pos'}">${isFinite(p) ? pct(p) : '—'}</td></tr>`;
-  };
   const sumK = (mp, fn) => m => { let s = 0; mp.forEach((v, k) => { const [mc, ml, mm] = k.split('|'); if (+mm === m && fn(mc, ml)) s += v; }); return s; };
-  let corpo = '';
+  const mk = (rot, cls, getM, getR, mc) => {
+    const meses = []; let tm = 0, ytdM = 0, ytdR = 0;
+    for (let m = 1; m <= 12; m++){ const me = getM(m), re = getR(m); tm += me; if (m <= mesYTD){ ytdM += me; ytdR += re; } meses.push({me, re, fut: a*100+m > ymMax}); }
+    return {rot, cls, mc, meses, tm, ytdM, ytdR, dif: ytdR - ytdM, p: div(ytdR, ytdM)};
+  };
+  const linhas = [];
   marcasT.forEach(mc => {
-    const malhas = [...estrutura[mc]].sort();
-    corpo += linha(mc, 'marca', sumK(metasM, x => x === mc), sumK(reaisM, x => x === mc), mc);
-    malhas.forEach(ml => { const isM = (x, y) => x === mc && y === ml; corpo += linha(titulo(ml), 'malha', sumK(metasM, isM), sumK(reaisM, isM)); });
+    linhas.push(mk(mc, 'marca', sumK(metasM, x => x === mc), sumK(reaisM, x => x === mc), mc));
+    [...estrutura[mc]].sort().forEach(ml => { const isM = (x, y) => x === mc && y === ml; linhas.push(mk(titulo(ml), 'malha', sumK(metasM, isM), sumK(reaisM, isM))); });
   });
-  corpo += linha('Total', 'total', sumK(metasM, () => true), sumK(reaisM, () => true));
-  return `<div class="painel p-tabela"><h2>Meta × realizado por mês · ${a}</h2>
-    <p class="desc">Toneladas. YTD = acumulado até ${mesYTD ? MESES[mesYTD-1] : '—'}. Segue os filtros de marca/produto, praça, classificação e tipo de cliente; os filtros de mês e dia não se aplicam a esta tabela${f.anos.size > 1 ? ' (com mais de um ano selecionado, mostra o mais recente)' : ''}.</p>
+  linhas.push(mk('Total', 'total', sumK(metasM, () => true), sumK(reaisM, () => true)));
+  return {a, mesYTD, linhas};
+}
+function tabelaMensal(f){
+  const T = dadosTabela(f), a = T.a, fmt = n => nf(n, 0);
+  const corpo = T.linhas.map(L => {
+    const st = L.mc ? (() => { const [c, ct, pp] = corMarca(L.mc); return ` style="--c:${c};--ct:${ct};--p:${pp}%"`; })() : '';
+    return `<tr class="${L.cls}"${st}><td>${esc(L.rot)}</td>${L.meses.map(x => `<td class="sep">${fmt(x.me)}</td><td class="${x.fut ? 'fut' : ''}">${x.fut ? '–' : fmt(x.re)}</td>`).join('')}
+      <td class="sep">${fmt(L.tm)}</td><td>${fmt(L.ytdM)}</td><td>${fmt(L.ytdR)}</td>
+      <td class="${Number(L.dif.toFixed(0))<0?'neg':'pos'}">${fmt(L.dif)}</td><td class="${L.p<1?'neg':'pos'}">${isFinite(L.p) ? pct(L.p) : '—'}</td></tr>`;
+  }).join('');
+  return `<div class="painel p-tabela"><div class="p-tab-head"><div><h2>Meta × realizado por mês · ${a}</h2>
+    <p class="desc">Toneladas. YTD = acumulado até ${T.mesYTD ? MESES[T.mesYTD-1] : '—'}. Segue os filtros de marca/produto, praça, classificação e tipo de cliente; os filtros de mês e dia não se aplicam a esta tabela${f.anos.size > 1 ? ' (com mais de um ano selecionado, mostra o mais recente)' : ''}.</p></div>
+    <button type="button" class="btn-sec btn-xls" data-acao="excelTabela">${svg('XLS')}<span class="txt">Baixar em Excel</span></button></div>
     <div class="tab-mes-wrap"><table class="tab-mes"><thead><tr><th rowspan="2" class="c0">Marcas e malhas</th>${MES3.map(x => `<th colspan="2" class="sep">${x}</th>`).join('')}<th colspan="5" class="tot sep">TOTAL ${a}</th></tr>
     <tr>${MES3.map(() => '<th class="sep">Meta</th><th>Real</th>').join('')}<th class="tot sep">Meta</th><th class="tot">YTD meta</th><th class="tot">YTD real</th><th class="tot">Dif.</th><th class="tot">%</th></tr></thead>
     <tbody>${corpo}</tbody></table></div></div>`;
+}
+
+/* ---------- Excel (.xlsx) gerado no navegador, sem bibliotecas externas ---------- */
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++){ let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = u8 => { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zipStore(files, tipo){
+  const enc = new TextEncoder(), partes = [], central = []; let pos = 0;
+  const u16 = n => [n & 255, (n >>> 8) & 255], u32 = n => [n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255];
+  files.forEach(f => {
+    const nome = enc.encode(f.nome), dados = enc.encode(f.txt), crc = crc32(dados);
+    const loc = new Uint8Array([...u32(0x04034b50), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(dados.length), ...u32(dados.length), ...u16(nome.length), ...u16(0)]);
+    central.push(new Uint8Array([...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(dados.length), ...u32(dados.length), ...u16(nome.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(pos)]), nome);
+    partes.push(loc, nome, dados); pos += loc.length + nome.length + dados.length;
+  });
+  const ini = pos; let tam = 0; central.forEach(c => { partes.push(c); tam += c.length; });
+  partes.push(new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length), ...u32(tam), ...u32(ini), ...u16(0)]));
+  return new Blob(partes, {type: tipo});
+}
+const XLS_MARCA = { 'FASHION':['FCE6A8','8A5F00'], 'NACIONAL':['D3E0F8','1F5FD1'], 'SUPER PROMO':['F8D2CF','B3221B'] };
+function arquivoExcel(){
+  const f = FS, T = dadosTabela(f), a = T.a;
+  const fonts = [], fills = ['<fill><patternFill patternType="none"/></fill>', '<fill><patternFill patternType="gray125"/></fill>'], borders = ['<border><left/><right/><top/><bottom/><diagonal/></border>'], xfs = [], numFmts = [], cache = {};
+  const idx = (arr, x) => { let i = arr.indexOf(x); if (i < 0){ arr.push(x); i = arr.length - 1; } return i; };
+  const st = o => {
+    const k = JSON.stringify(o); if (cache[k] != null) return cache[k];
+    const fo = idx(fonts, `<font>${o.b ? '<b/>' : ''}${o.i ? '<i/>' : ''}<sz val="${o.sz || 10}"/><color rgb="FF${o.cor || '1F2A37'}"/><name val="Calibri"/></font>`);
+    const fi = o.bg ? idx(fills, `<fill><patternFill patternType="solid"><fgColor rgb="FF${o.bg}"/><bgColor indexed="64"/></patternFill></fill>`) : 0;
+    const bo = o.bd ? idx(borders, `<border><left/><right/>${o.bd === 'top' ? '<top style="medium"><color rgb="FF1F2A37"/></top>' : '<top/>'}<bottom style="thin"><color rgb="FFD0D9E3"/></bottom><diagonal/></border>`) : 0;
+    let nfId = 0; if (o.nf){ if (o.nf === 'pct') nfId = 9; else nfId = 164 + idx(numFmts, o.nf); }
+    const al = o.al || o.ind ? `<alignment${o.al ? ` horizontal="${o.al}"` : ''}${o.ind ? ` indent="${o.ind}"` : ''} vertical="center"/>` : '';
+    xfs.push(`<xf numFmtId="${nfId}" fontId="${fo}" fillId="${fi}" borderId="${bo}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"${al ? ` applyAlignment="1">${al}</xf>` : '/>'}`);
+    return cache[k] = xfs.length - 1;
+  };
+  st({});
+  const col = n => { let s = '', x = n + 1; while (x){ const r = (x - 1) % 26; s = String.fromCharCode(65 + r) + s; x = Math.floor((x - 1) / 26); } return s; };
+  const rows = {}, merges = [], alt = {};
+  const put = (r, c, v, s) => { (rows[r] = rows[r] || []).push({c, v, s}); };
+  const NUM = '#,##0.0', DIF = '#,##0.0;[Red]-#,##0.0';
+  const TOT0 = 25, NC = 30;
+  put(1, 0, `Meta × realizado por mês · ${a} (toneladas)`, st({b:1, sz:14, cor:'163A66'}));
+  put(2, 0, `Filtros — Marca e produtos: ${resumoFiltro('prod')} · Praça: ${resumoFiltro('praca')} · Classificação: ${resumoFiltro('cprod')} · Tipo cliente: ${resumoFiltro('ccli')}`, st({i:1, cor:'5F6E7E'}));
+  const d = new Date();
+  put(3, 0, `ARA Têxtil · Portal Comercial · Dados até ${dois(FB.max.d)}/${dois(FB.max.m)}/${FB.max.a} · Gerado em ${d.toLocaleDateString('pt-BR')} às ${dois(d.getHours())}:${dois(d.getMinutes())} · YTD = acumulado até ${T.mesYTD ? MESES[T.mesYTD-1] : '—'}`, st({i:1, cor:'5F6E7E'}));
+  const H = st({b:1, cor:'FFFFFF', bg:'0B1F3A', al:'center'}), H2 = st({b:1, cor:'FFFFFF', bg:'16365F', al:'center'}), HT = st({b:1, cor:'FFFFFF', bg:'0B3A6E', al:'center'}), HL = st({b:1, cor:'FFFFFF', bg:'0B1F3A', al:'left'});
+  put(5, 0, 'Marcas e malhas', HL); put(6, 0, null, HL); merges.push('A5:A6');
+  for (let m = 0; m < 12; m++){ const c = 1 + m*2; put(5, c, MES3[m], H); put(5, c+1, null, H); merges.push(`${col(c)}5:${col(c+1)}5`); }
+  put(5, TOT0, `TOTAL ${a}`, HT); for (let c = TOT0 + 1; c < NC; c++) put(5, c, null, HT); merges.push(`${col(TOT0)}5:${col(NC-1)}5`);
+  for (let m = 0; m < 12; m++){ put(6, 1 + m*2, 'Meta', H2); put(6, 2 + m*2, 'Real', H2); }
+  ['Meta','YTD meta','YTD real','Dif.','%'].forEach((t, i) => put(6, TOT0 + i, t, HT));
+  let r = 7;
+  T.linhas.forEach(L => {
+    let base;
+    if (L.cls === 'marca'){ const [bg, cor] = XLS_MARCA[L.mc] || ['E9EEF4','1F2A37']; base = {b:1, bg, bd:1}; put(r, 0, L.rot, st({...base, cor})); }
+    else if (L.cls === 'total'){ base = {b:1, bg:'E9EEF4', bd:'top'}; put(r, 0, L.rot, st(base)); }
+    else { base = {bd:1}; put(r, 0, L.rot, st({...base, cor:'5F6E7E', ind:1})); }
+    const sN = st({...base, nf:NUM}), sD = st({...base, nf:DIF}), sP = st({...base, nf:'pct'}), sV = st({...base, al:'center', cor:'9AA6B2'});
+    L.meses.forEach((x, m) => { put(r, 1 + m*2, +x.me.toFixed(3), sN); put(r, 2 + m*2, x.fut ? null : +x.re.toFixed(3), x.fut ? sV : sN); });
+    put(r, TOT0, +L.tm.toFixed(3), sN); put(r, TOT0+1, +L.ytdM.toFixed(3), sN); put(r, TOT0+2, +L.ytdR.toFixed(3), sN);
+    put(r, TOT0+3, +L.dif.toFixed(3), sD); put(r, TOT0+4, isFinite(L.p) ? +L.p.toFixed(4) : '—', isFinite(L.p) ? sP : sV);
+    r++;
+  });
+  alt[5] = 20; alt[6] = 18;
+  const cel = (rr, c) => { const ref = col(c.c) + rr; if (c.v == null) return `<c r="${ref}" s="${c.s}"/>`;
+    if (typeof c.v === 'number') return `<c r="${ref}" s="${c.s}"><v>${c.v}</v></c>`;
+    return `<c r="${ref}" s="${c.s}" t="inlineStr"><is><t xml:space="preserve">${esc(c.v)}</t></is></c>`; };
+  const sheetData = Object.keys(rows).map(Number).sort((x,y) => x-y).map(rr => `<row r="${rr}"${alt[rr] ? ` ht="${alt[rr]}" customHeight="1"` : ''}>${rows[rr].sort((x,y) => x.c-y.c).map(c => cel(rr, c)).join('')}</row>`).join('');
+  const cols = `<cols><col min="1" max="1" width="30" customWidth="1"/><col min="2" max="25" width="8.5" customWidth="1"/><col min="26" max="30" width="10.5" customWidth="1"/></cols>`;
+  const NS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"', NSR = 'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+  const XH = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const sheet = `${XH}<worksheet ${NS} ${NSR}><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane xSplit="1" ySplit="6" topLeftCell="B7" activePane="bottomRight" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>${cols}<sheetData>${sheetData}</sheetData><mergeCells count="${merges.length}">${merges.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells><pageMargins left="0.3" right="0.3" top="0.4" bottom="0.4" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+  const styles = `${XH}<styleSheet ${NS}>${numFmts.length ? `<numFmts count="${numFmts.length}">${numFmts.map((x, i) => `<numFmt numFmtId="${164+i}" formatCode="${esc(x)}"/>`).join('')}</numFmts>` : ''}<fonts count="${fonts.length}">${fonts.join('')}</fonts><fills count="${fills.length}">${fills.join('')}</fills><borders count="${borders.length}">${borders.join('')}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const wb = `${XH}<workbook ${NS} ${NSR}><sheets><sheet name="Meta x Realizado ${a}" sheetId="1" r:id="rId1"/></sheets></workbook>`;
+  const files = [
+    {nome:'[Content_Types].xml', txt:`${XH}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`},
+    {nome:'_rels/.rels', txt:`${XH}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+    {nome:'xl/workbook.xml', txt:wb},
+    {nome:'xl/_rels/workbook.xml.rels', txt:`${XH}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`},
+    {nome:'xl/worksheets/sheet1.xml', txt:sheet},
+    {nome:'xl/styles.xml', txt:styles}
+  ];
+  const tipo = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  return new File([zipStore(files, tipo)], `Farol_Meta_x_Realizado_${a}_${carimbo()}.xlsx`, {type: tipo});
+}
+async function baixarExcel(){
+  try{
+    const arq = arquivoExcel();
+    if (tocavel() && navigator.canShare && navigator.canShare({files:[arq]})){
+      try{ await navigator.share({files:[arq], title:'Meta × realizado'}); return; }catch(e){ if (e.name === 'AbortError') return; }
+    }
+    await baixarArquivos([arq]);
+  }catch(e){ alert('Não foi possível gerar o Excel: ' + (e.message || e)); }
 }
 
 /* ---------- caixas de seleção dos filtros ---------- */
@@ -1244,7 +1338,6 @@ function aplicarDD(){
   if (!DD) return;
   const {chave, ops, draft} = DD; DD = null;
   FS[chave] = draft.size === 0 || draft.size === ops.length ? new Set() : new Set(draft);
-  // ajusta seleções dependentes
   if (chave === 'anos'){
     const ms = opcoes('meses').map(o => o.v);
     if (FS.meses.size){ const antes = FS.meses.size; FS.meses = new Set([...FS.meses].filter(m => ms.includes(m))); if (antes && !FS.meses.size && ms.length) FS.meses = new Set([Math.max(...ms)]); }
@@ -1302,7 +1395,7 @@ function abrirModal(html){ $('modal').innerHTML = html; $('modal').classList.rem
 function fecharModal(){ $('modal').classList.add('hide'); $('modal').innerHTML = ''; document.body.style.overflow = ''; }
 
 /* =====================================================================
-   BAIXAR DADOS — imagem (PNG) ou PDF, gerados no próprio navegador
+   BAIXAR DADOS — imagem (PNG), PDF ou Excel, gerados no próprio navegador
    ===================================================================== */
 let ARQS = null;
 function abrirBaixar(){
@@ -1315,10 +1408,11 @@ function abrirBaixar(){
         <span class="subop"><label><input type="radio" name="partes" value="1" checked> Uma imagem (Farol completo)</label>
         <label><input type="radio" name="partes" value="2"> Duas imagens (indicadores e gráficos + tabela anual) — mais legível no celular</label></span></span></label>
       <label class="op"><input type="radio" name="fmt" value="pdf"><span><b>PDF (A4 deitado)</b><small>Para e-mail, arquivo ou impressão</small></span></label>
+      <label class="op"><input type="radio" name="fmt" value="xlsx"><span><b>Excel (tabela Meta × realizado)</b><small>A tabela anual em planilha, com os valores para trabalhar no Excel</small></span></label>
     </div>
     <div class="msg hide" id="dlMsg" role="status" aria-live="polite"></div>
     <button type="button" class="btn-prim" id="dlGo" data-acao="gerarArquivo">Gerar arquivo</button>
-    <button type="button" class="btn-prim hide" id="dlEnviar" data-acao="entregar" style="background:var(--ok)">Enviar / salvar</button></div>`);
+    <button type="button" class="btn-prim hide" id="dlEnviar" data-acao="entregar" style="background:var(--ok);margin-top:8px">Enviar / salvar</button></div>`);
 }
 function msgDl(t, tipo){ const m = $('dlMsg'); if (!m) return; m.className = 'msg ' + tipo; m.innerHTML = t; }
 const tocavel = () => matchMedia('(pointer:coarse)').matches;
@@ -1328,7 +1422,7 @@ async function capturarFarol(){
   const W = FAROL.larguraImagem, tema = document.documentElement.getAttribute('data-tema') || 'claro';
   const css = document.querySelector('style').textContent.replace(/url\(data:[^)]+\)/g, 'none');
   const extra = `.cap{width:${W}px;max-width:none;margin:0;padding:22px 28px 26px;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Inter,Arial,sans-serif}
-    .cap .btn-analise,.cap .i,.cap .f-limpar,.cap .dd-pan,.cap .dd-btn svg,.cap .rodape-nota{display:none!important}
+    .cap .btn-xls,.cap .btn-analise,.cap .i,.cap .f-limpar,.cap .dd-pan,.cap .dd-btn svg,.cap .rodape-nota{display:none!important}
     .cap .tab-mes-wrap{max-height:none;overflow:visible}.cap .tab-mes th,.cap .tab-mes td{position:static!important}`;
   const ifr = document.createElement('iframe');
   ifr.setAttribute('aria-hidden','true'); ifr.style.cssText = `position:fixed;left:-30000px;top:0;width:${W}px;height:900px;border:0;opacity:0;pointer-events:none`;
@@ -1340,7 +1434,6 @@ async function capturarFarol(){
     const cap = d.getElementById('cap'), base = cap.getBoundingClientRect().top;
     const H = Math.ceil(cap.getBoundingClientRect().height);
     const blocos = [...cap.children].filter(el => el.offsetHeight > 0).map(el => { const r = el.getBoundingClientRect(); return {top: Math.floor(r.top - base) - 8, bottom: Math.ceil(r.bottom - base) + 8, tabela: el.classList.contains('p-tabela')}; });
-    // serializa para SVG (foreignObject) e rasteriza no canvas
     const wrap = d.createElement('div'); wrap.setAttribute('data-tema', tema);
     const st = d.createElement('style'); st.textContent = css + extra + ':root{background:transparent}';
     wrap.appendChild(st); wrap.appendChild(cap.cloneNode(true));
@@ -1351,12 +1444,11 @@ async function capturarFarol(){
     await (img.decode ? img.decode() : new Promise((ok, er) => { img.onload = ok; img.onerror = er; }));
     const s = 2, cv = document.createElement('canvas'); cv.width = W*s; cv.height = H*s;
     const ctx = cv.getContext('2d'); ctx.drawImage(img, 0, 0, W*s, H*s);
-    await sleep(60); ctx.drawImage(img, 0, 0, W*s, H*s); // Safari: segunda passada garante a renderização completa
-    cv.getContext('2d').getImageData(0, 0, 1, 1); // dispara erro se o navegador bloquear a leitura
+    await sleep(60); ctx.drawImage(img, 0, 0, W*s, H*s);
+    cv.getContext('2d').getImageData(0, 0, 1, 1);
     return {cv, W, H, s, blocos, tema};
   } finally { ifr.remove(); }
 }
-/* monta uma imagem final: faixa com a logo + recorte + rodapé */
 function compor(c, y0, y1, pag){
   const {cv, W, s, tema} = c, topo = 64, rod = 34, h = y1 - y0;
   const out = document.createElement('canvas'); out.width = W*s; out.height = (topo + h + rod)*s;
@@ -1373,7 +1465,6 @@ function compor(c, y0, y1, pag){
   if (pag){ x.textAlign = 'right'; x.fillText(pag, W - 28, topo + h + rod/2); }
   return out;
 }
-/* divide em páginas sem cortar blocos */
 function paginar(c, maxH){
   const pags = []; let ini = null, fim = null;
   c.blocos.forEach(b => {
@@ -1413,33 +1504,37 @@ async function gerarArquivo(){
   msgDl('<span style="display:flex;gap:10px;align-items:center"><span class="spin" style="width:18px;height:18px;border-width:2px"></span>Montando o arquivo. Isso leva alguns segundos.</span>', 'aviso');
   try{
     esconderTip(); await sleep(30);
-    const c = await capturarFarol(), nome = 'Farol_' + carimbo();
+    const nome = 'Farol_' + carimbo();
     const arqs = [];
-    if (fmt === 'png'){
-      const tab = c.blocos.find(b => b.tabela);
-      const cortes = partes === '2' && tab ? [[0, tab.top + 4], [tab.top + 4, c.H]] : [[0, c.H]];
-      for (let i = 0; i < cortes.length; i++){
-        const out = compor(c, cortes[i][0], cortes[i][1]);
-        arqs.push(new File([await paraBlob(out, 'image/png')], cortes.length > 1 ? `${nome}_${i+1}.png` : `${nome}.png`, {type:'image/png'}));
+    if (fmt === 'xlsx') arqs.push(arquivoExcel());
+    else {
+      const c = await capturarFarol();
+      if (fmt === 'png'){
+        const tab = c.blocos.find(b => b.tabela);
+        const cortes = partes === '2' && tab ? [[0, tab.top + 4], [tab.top + 4, c.H]] : [[0, c.H]];
+        for (let i = 0; i < cortes.length; i++){
+          const out = compor(c, cortes[i][0], cortes[i][1]);
+          arqs.push(new File([await paraBlob(out, 'image/png')], cortes.length > 1 ? `${nome}_${i+1}.png` : `${nome}.png`, {type:'image/png'}));
+        }
+      } else {
+        const maxH = Math.floor(c.W * (595-36) / (842-36)) - 64 - 34;
+        const cortes = paginar(c, maxH), pags = [];
+        for (let i = 0; i < cortes.length; i++){
+          const out = compor(c, cortes[i][0], cortes[i][1], `Página ${i+1} de ${cortes.length}`);
+          const blob = await paraBlob(out, 'image/jpeg', 0.9);
+          pags.push({bytes:new Uint8Array(await blob.arrayBuffer()), pw:out.width, ph:out.height, w:out.width, h:out.height});
+        }
+        arqs.push(new File([montarPDF(pags)], `${nome}.pdf`, {type:'application/pdf'}));
       }
-    } else {
-      const maxH = Math.floor(c.W * (595-36) / (842-36)) - 64 - 34;
-      const cortes = paginar(c, maxH), pags = [];
-      for (let i = 0; i < cortes.length; i++){
-        const out = compor(c, cortes[i][0], cortes[i][1], `Página ${i+1} de ${cortes.length}`);
-        const blob = await paraBlob(out, 'image/jpeg', 0.9);
-        pags.push({bytes:new Uint8Array(await blob.arrayBuffer()), pw:out.width, ph:out.height, w:out.width, h:out.height});
-      }
-      arqs.push(new File([montarPDF(pags)], `${nome}.pdf`, {type:'application/pdf'}));
     }
     ARQS = arqs;
-    const tam = arqs.reduce((s, f) => s + f.size, 0);
+    const tam = arqs.reduce((s, f) => s + f.size, 0), tamTxt = tam < 1048576 ? nf(tam/1024,0) + ' KB' : nf(tam/1048576,1) + ' MB';
     if (tocavel() && navigator.canShare && navigator.canShare({files: arqs})){
-      msgDl(`Pronto! ${arqs.length > 1 ? arqs.length + ' arquivos' : '1 arquivo'} (${nf(tam/1048576,1)} MB). Toque em <b>Enviar / salvar</b> e escolha o WhatsApp.`, 'ok');
-      $('dlEnviar').classList.remove('hide');
+      msgDl(`Pronto! ${arqs.length > 1 ? arqs.length + ' arquivos' : '1 arquivo'} (${tamTxt}). Toque em <b>Enviar / salvar</b> e escolha o WhatsApp.`, 'ok');
+      $('dlEnviar').textContent = 'Enviar / salvar'; $('dlEnviar').classList.remove('hide');
     } else {
       await baixarArquivos(arqs);
-      msgDl(`Pronto! ${arqs.map(f => `<b>${esc(f.name)}</b>`).join(' e ')} (${nf(tam/1048576,1)} MB) foi baixado para a pasta de downloads.`, 'ok');
+      msgDl(`Pronto! ${arqs.map(f => `<b>${esc(f.name)}</b>`).join(' e ')} (${tamTxt}) foi baixado para a pasta de downloads.`, 'ok');
       $('dlEnviar').textContent = 'Baixar novamente'; $('dlEnviar').classList.remove('hide');
     }
   }catch(e){
@@ -1479,7 +1574,6 @@ window.addEventListener('scroll', esconderTip, {passive:true});
 
 /* ================= EVENTOS GERAIS ================= */
 document.addEventListener('click', ev => {
-  // caixas de seleção dos filtros
   if (DD && !ev.target.closest('.dd-pan')){
     const outro = ev.target.closest('.dd-btn'), mesmo = outro && outro.parentElement === DD.wrap;
     const chaveOutro = outro && !mesmo ? outro.parentElement.dataset.dd : null;
@@ -1506,13 +1600,13 @@ document.addEventListener('click', ev => {
   else if (acao === 'baixar'){ if (FB && rotaAtual() === 'FAROL') abrirBaixar(); }
   else if (acao === 'gerarArquivo') gerarArquivo();
   else if (acao === 'entregar') entregar();
+  else if (acao === 'excelTabela'){ if (FB) baixarExcel(); }
   else if (acao === 'analise') analise();
   else if (acao === 'fecharModal') fecharModal();
   else if (acao === 'limparFarol'){ FS = estadoInicial(); renderFarol(); }
 });
 window.addEventListener('hashchange', rota);
 document.addEventListener('keydown', e => { if (e.key === 'Escape'){ if (DD){ fecharDD(); return; } document.body.classList.remove('menu-aberto'); fecharModal(); esconderTip(); } });
-// Menu aberto no computador: ao rolar a página, recolhe e permanece recolhido até nova ação do usuário
 window.addEventListener('scroll', () => {
   if (window.innerWidth > 780 && SESSAO && window.scrollY > 40 && !document.body.classList.contains('mini')){
     document.body.classList.add('mini'); localStorage.setItem(CFG.chaveMenu, 'mini');
