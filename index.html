@@ -285,6 +285,22 @@ button.area:not(.off):hover{border-color:var(--blue)}
 .op:not(:has(input[name=fmt]:checked)) .subop{opacity:.45;pointer-events:none}
 .rodape-nota{margin-top:16px;font-size:12px;color:var(--muted);line-height:1.6}
 
+
+/* painéis preenchem a altura da linha */
+.g2>.painel,.gr2>.painel,.gr3>.painel{display:flex;flex-direction:column}
+.g2 .hb,.gr2 .hb,.gr3 .hb{flex:1;grid-auto-rows:minmax(24px,1fr);align-content:stretch}
+.hb .tr{height:100%}
+.hb .bx{height:100%;display:flex;align-items:center}
+.hb .fi{height:62%;min-height:14px;max-height:34px}
+.hb .l,.hb .v{align-self:center}
+.gr2 .donut-wrap{flex:1;justify-content:center;gap:22px}
+.gr2 .donut{width:clamp(150px,46%,215px);height:auto;aspect-ratio:1}
+.gr2 .leg{font-size:13px;gap:12px;flex:0 1 260px}
+.metas-marca{display:flex;flex-direction:column}
+.metas-marca .mm{flex:1;display:flex;flex-direction:column;justify-content:center}
+.p-ating .ating{flex:1}
+.p-ating .gauge{max-width:270px}
+@media (max-width:780px){.g2 .hb,.gr2 .hb,.gr3 .hb{grid-auto-rows:minmax(24px,auto)}.hb .fi{height:18px}.gr2 .donut{width:140px}}
 /* ============ RESPONSIVO ============ */
 @media (max-width:1380px){
   .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
