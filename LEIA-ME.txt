@@ -1,0 +1,25 @@
+PORTAL COMERCIAL ARA TÊXTIL · VERSÃO 79
+Base: index 78 1.html + telas/ e assets/ da v78 (arquitetura preservada).
+
+COMO PUBLICAR (repositório aratextil/comercial)
+1. Envie TODO o conteúdo desta pasta para a raiz do repositório, mantendo as pastas telas/, assets/ e distribuidores/.
+2. Mantenha a sua usuarios.xlsx (ela NÃO vem neste pacote). Faça nela:
+   - aba AREAS: nova linha  9 | PORTAL_DISTRIBUIDORES | Portal dos Distribuidores
+   - aba USUARIOS: nova coluna PORTAL_DISTRIBUIDORES (SIM para quem pode ver)
+   - coluna ESCOPO: TODOS, ou as lojas separadas por ;  Ex.: AGRESTE MALHAS; PONTO DAS MALHAS; SUPER PROMO CARUARU; SUPER PROMO STA CRUZ
+     (para a EMB: EMB COMERCIO DE TECIDOS)
+3. As planilhas desta pasta são as versões testadas. Se você editou alguma depois, envie a sua versão mais recente no lugar.
+4. base_farol.xlsx e meta_distribuidores.xlsx não são mais lidas. Apague do repositório só depois de conferir o portal publicado.
+
+O QUE CADA TELA LÊ
+- Farol, Embarques, Faturamento, Performance, Conselho: fat_vendas.xlsx (fat_Vendas, dim_MetMarcaMalha, dim_MetaDiaria, dias_uteis, dim_MetaValor, dados_fixos)
+- Carteira: soma de Qtd_Pend (fat_vendas.xlsx, aba fat_PedidosPendentes)
+- Meta × distribuidores: fat_vendas.xlsx (dim_MetaDistribuidorMarcaMalha + fat_Vendas + fat_PedidosPendentes)
+- Prazo médio: base_prazo_medio_recebimento.xlsx (aba 01-0101 - Relacao de Notas Fis)
+- Sell-in × Sell-out: base_sellin_sellout.xlsx (valores já em toneladas)
+- Projeção do mês (Farol): base_margem.xlsx (aba projecao)
+- Plano de ação: Base_Plano_Acao_PowerBI.xlsx
+- Portal dos Distribuidores: distribuidores/index.html + distribuidores/Dados Consolidados.xlsx
+
+SEGURANÇA
+A proteção das planilhas continua sendo o Cloudflare Access (AcessoDash). O repositório e o GitHub Pages precisam ficar privados/desligados.
