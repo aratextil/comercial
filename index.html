@@ -3182,7 +3182,11 @@ function graficos(FB, anos){
   function blocoPerfil(ix, FB, campo, anosC){
     const P = PERFIL[campo], a = ST.aC, D = perfilDados(FB, campo, a), id = 'csB' + ix;
     if (!D.bk.length) return `<div class="painel cs-bloco" id="${id}"><h2>${P.tit}</h2><p class="desc">Sem vendas em ${a}.</p></div>`;
-    if (!D.temCampo) return `<div class="painel cs-bloco" id="${id}"><h2>${P.tit}</h2><p class="desc">A coluna ${campo === 'canal' ? 'Canal' : 'PRAÇA'} não foi encontrada na aba fat_Vendas da fat_vendas.xlsx.</p></div>`;
+    if (!D.temCampo){
+        const lida = A.dataVendas ? A.dataVendas() : null, nome = campo === 'canal' ? 'Canal' : 'PRAÇA';
+        const motivo = campo === 'canal' && FB.temCanal === false ? `A <b>fat_vendas.xlsx publicada na pasta dados/</b> não tem a coluna <b>Canal</b> na aba fat_Vendas.` : `A coluna <b>${nome}</b> existe, mas está vazia nas vendas de ${a - 1} e ${a}.`;
+      return `<div class="painel cs-bloco" id="${id}"><h2>${P.tit}</h2><p class="desc">${motivo} O portal lê o arquivo publicado, e não o que está no seu computador: publique a versão com a coluna e aperte Ctrl + F5.${lida ? ` Arquivo lido agora: atualização de <b>${esc(lida)}</b>.` : ''}</p></div>`;
+    }
     const cats = [...D.vol.keys()].sort((x, y) => { const ix_ = P.pref.indexOf(x), iy = P.pref.indexOf(y); return (ix_ < 0 ? 99 : ix_) - (iy < 0 ? 99 : iy) || D.vol.get(y) - D.vol.get(x); });
     ST.cats[campo] = cats;
     const sel = catsSelecionadas(campo, cats);
@@ -3819,7 +3823,7 @@ async function lerBaseFarol(buf, atualizado){
   [...vendas, ...metas].forEach(x => { (arvore[x.marca] = arvore[x.marca] || new Set()).add(x.malha); });
   Object.keys(arvore).forEach(k => arvore[k] = [...arvore[k]].sort());
   const unicos = (campo, pend) => [...new Set(vendas.map(r => r[campo]))].sort((x,y) => (x===pend) - (y===pend) || x.localeCompare(y));
-  return {min: minTodos, vendas, pend, primCli, ultPre, primK, primCod, ultPreCod, md, metaVal, clis:[...new Set(vendas.map(r => r.cli))].sort(), metas, metasD, mdYm, du, avisos, diverg, duFora:new Set(), metaValor, fixos, fixosD, regras, max, ignoradas, metaExcluida, atualizado, porYm, metaYm, anos, arvore,
+  return {min: minTodos, vendas, pend, primCli, ultPre, primK, primCod, ultPreCod, temCanal: iCanal >= 0, md, metaVal, clis:[...new Set(vendas.map(r => r.cli))].sort(), metas, metasD, mdYm, du, avisos, diverg, duFora:new Set(), metaValor, fixos, fixosD, regras, max, ignoradas, metaExcluida, atualizado, porYm, metaYm, anos, arvore,
     pracas: unicos('praca', FAROL.pendentePraca), cprods: unicos('cprod', 'PENDENTE'), cclis: unicos('ccli', FAROL.pendenteClass)};
 }
 async function carregarFarol(arquivoLocal){
@@ -4946,7 +4950,7 @@ window.addEventListener('scroll', () => {
 /* =====================================================================
    v78 · NÚCLEO COMPARTILHADO (bases, filtros salvos, tela cheia, telas externas)
    ===================================================================== */
-const VERSAO = '102';
+const VERSAO = '103';
 const ARQS_BASE = {
   vendas: FAROL.arquivo,
   prazo: 'dados/base_prazo_medio_recebimento.xlsx',
@@ -6239,6 +6243,7 @@ const normLoja = s => norm(s).replace(/[^A-Z0-9 ]/g, ' ').replace(/\bSTA\b/g, 'S
 window.ARA = Object.freeze({
   normLoja,
   versao: VERSAO,
+  dataVendas: () => PORTAL_DATA_VENDAS ? formatoBR(PORTAL_DATA_VENDAS) : null,
   registrar(cod, def){ if (!SESSAO || !SESSAO.areas.includes(cod)) return; TELAS[cod] = def; if (def.excel) EXCEL_TELA[cod] = def.excel; },
   pode: cod => !!(SESSAO && SESSAO.areas.includes(cod)),
   /* sessão para o Portal dos Distribuidores embutido: só para quem tem a área liberada */
