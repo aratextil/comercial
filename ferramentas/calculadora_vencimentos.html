@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculadora de Vencimentos</title>
+<script>
+/* v109: o tema (claro/escuro) segue o do portal quando a ferramenta abre dentro dele; sozinha, segue o último tema do portal ou o do aparelho */
+(function(){var d=document.documentElement,emb=false;try{emb=parent!==window}catch(e){}
+if(emb)d.classList.add('embed');
+function pegar(){var t='';try{if(emb)t=parent.document.documentElement.getAttribute('data-tema')||''}catch(e){}
+if(!t){try{t=localStorage.getItem('ara.com.tema')||''}catch(e){}}
+if(!t)t=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'escuro':'claro';return t==='escuro'?'escuro':'claro'}
+d.setAttribute('data-tema',pegar());
+try{if(emb)new MutationObserver(function(){d.setAttribute('data-tema',pegar())}).observe(parent.document.documentElement,{attributes:true,attributeFilter:['data-tema']})}catch(e){}
+})();
+</script>
+<style>
+/* ===== PADRÃO DO PORTAL COMERCIAL (v109): cores, fonte, cabeçalho, botões e campos iguais aos do portal. Mantenha este bloco igual nas três ferramentas ===== */
+:root{--navy:#0B1F3A;--navy3:#163A66;--blue:#0062B9;--blue-l:#4EA8F0;--bg:#F3F6F9;--card:#FFFFFF;--card2:#FFFFFF;--line:#DCE4EC;--line2:#DCE4EC;--ink:#1F2A37;--muted:#5F6E7E;--track:#E9EEF4;--ok:#1E8E5A;--ok-bg:#E7F5EE;--bad:#C0392B;--bad-bg:#FBEAEA;--warn:#B7791F;--warn-bg:#FDF4E3;--azul-bg:#E3EEF9;--navyT:#13315C;--sh:0 1px 2px rgba(16,42,84,.04),0 6px 18px rgba(16,42,84,.06);--r:14px;color-scheme:light}
+[data-tema="escuro"]{--bg:#0B1322;--card:#131E33;--card2:#1A2842;--line:#2A3B5C;--line2:#3A4F78;--ink:#E9F0FA;--muted:#A9BAD0;--track:#22324D;--ok:#3DD68C;--bad:#FF8B80;--warn:#F5BC4C;--blue-l:#6DB6FF;--ok-bg:#123A2B;--bad-bg:#44211F;--warn-bg:#3F3216;--navy3:#A9CCF5;--azul-bg:#173556;--navyT:#E9F0FA;--sh:none;color-scheme:dark}
+html.embed{color-scheme:normal}
+[data-tema="escuro"] input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1)}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font-family:"Segoe UI",Inter,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+body{background:linear-gradient(180deg,#F5F9FE 0%,#E9F1FB 100%) fixed}
+[data-tema="escuro"] body{background:var(--bg)}
+html.embed,html.embed body{background:transparent}
+body{font-size:14px;line-height:1.5}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden],.hidden{display:none!important}
+:focus-visible{outline:2px solid var(--blue-l);outline-offset:2px}
+.pf-wrap{max-width:1500px;margin:0 auto;padding:24px 28px 40px}
+html.embed .pf-wrap{max-width:none;padding:4px 0 28px}
+.eyb{font-size:11px;letter-spacing:.2em;color:var(--blue);font-weight:700}
+[data-tema="escuro"] .eyb{color:var(--blue-l)}
+.f-tit{border-left:5px solid var(--blue);padding:2px 0 2px 18px}
+.pf-head h1{margin:4px 0 4px;font-size:clamp(22px,2.2vw,31px);line-height:1.2;color:var(--navyT);font-weight:800;letter-spacing:-.01em}
+.pf-head p{margin:0;color:var(--muted);font-size:13px}
+.painel{background:var(--card);border:1px solid #E1E9F3;border-radius:var(--r);box-shadow:var(--sh);padding:18px 20px;margin-top:16px;min-width:0}
+[data-tema="escuro"] .painel{border-color:var(--line)}
+.painel h2{font-size:16.5px;font-weight:800;margin:0 0 2px;color:var(--navyT)}
+.lb{display:block;font-size:10.5px;font-weight:800;letter-spacing:.08em;color:var(--navyT);margin-bottom:6px;text-transform:uppercase}
+.btn-sec{border:1px solid var(--line);background:var(--card);border-radius:8px;height:38px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:13px;font-weight:600;white-space:nowrap;color:var(--ink)}
+.btn-sec:hover:not(:disabled){border-color:var(--blue);color:var(--blue)}
+[data-tema="escuro"] .btn-sec{background:var(--card2);border-color:var(--line2)}
+.btn-sec.dest{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn-sec.dest:hover:not(:disabled){background:#004F96;border-color:#004F96;color:#fff}
+[data-tema="escuro"] .btn-sec.dest{background:var(--blue);border-color:var(--blue)}
+[data-tema="escuro"] .btn-sec.dest:hover:not(:disabled){background:#0A74D1;border-color:#0A74D1}
+.btn-sec:disabled{opacity:.55;cursor:not-allowed}
+.aviso{background:var(--warn-bg);border:1px solid var(--warn);border-left-width:4px;color:var(--ink);border-radius:8px;padding:12px 14px;font-size:13px;line-height:1.5}
+@media print{html,body{background:#fff!important;color:#000!important}}
+/* ===== fim do padrão do portal ===== */
+
+.calc-grid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);align-items:start;margin-top:16px}
+@media(min-width:1000px){.calc-grid{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
+.calc-grid>.painel{margin-top:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.field{margin-bottom:16px}
+label{display:block;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--navyT);margin-bottom:6px}
+input{width:100%;height:38px;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:0 10px;font-size:14px;color:var(--ink);min-width:0}
+[data-tema="escuro"] input{background:var(--card2)}
+.hint{font-size:12px;color:var(--muted);margin:6px 0 0}
+.terms{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:10px 0 18px}
+.terms label{margin-bottom:5px;letter-spacing:.04em;color:var(--muted);font-weight:700}
+.terms input{text-align:center;padding:0 4px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.error{color:var(--bad);font-weight:600;font-size:13px;min-height:1.2em;margin:10px 0 0}
+.result h2{margin:0 0 2px}
+.summary{color:var(--muted);font-size:12px;margin:0 0 14px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:12px 14px;margin:8px 0}
+.item>div>span{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.item strong{font-size:20px;line-height:1.3;color:var(--navyT);font-weight:800}
+.item small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.pill{font-size:11px;background:var(--azul-bg);color:var(--blue);padding:4px 10px;border-radius:999px;font-weight:700;white-space:nowrap}
+[data-tema="escuro"] .pill{color:var(--blue-l)}
+.ph{display:none;border-style:dashed;border-width:2px;background:transparent;color:var(--muted);text-align:center;place-items:center;min-height:200px;font-size:13px;line-height:1.5}
+@media(min-width:1000px){.ph{display:grid}#result:not(.hidden)~.ph{display:none}}
+.ph b{display:block;font-size:14px;margin-bottom:4px}
+.aviso{margin-top:16px}
+@media(max-width:540px){.grid{grid-template-columns:1fr}.terms{grid-template-columns:repeat(2,minmax(0,1fr))}.item strong{font-size:17px}}
+@media print{.eyb,.actions,.controls,.aviso,.ph{display:none!important}.pf-wrap{padding:0}.painel{border:0;padding:0}.calc-grid{display:block}.pf-head h1{color:#000}.pf-head p,.item small,.summary{color:#000}.item{background:#fff}.result{display:block!important}.item strong{color:#000}}
+
+</style>
+</head>
+<body><main class="pf-wrap"><header class="pf-head"><div class="f-tit"><div class="eyb">FERRAMENTAS DO COMERCIAL</div><h1>Calculadora de Vencimentos</h1><p>Calcula prazos e vencimentos a partir de uma data estipulada, para condições de pagamento do faturamento.</p></div></header><div class="calc-grid"><section class="painel controls"><h2>Data-base e condição de pagamento</h2><div class="grid" style="margin-top:14px"><div class="field"><label for="base">Data-base do faturamento</label><input id="base" type="date" required></div><div class="field"><label for="offset">Começar a contar daqui a quantos dias?</label><input id="offset" type="number" min="-36500" max="36500" step="1" value="0" inputmode="numeric"><p class="hint">Os campos são sincronizados: mudar a data-base atualiza os dias; mudar os dias atualiza a data-base.</p></div></div><label>Condição de pagamento (até 10 parcelas)</label><p class="hint">Preencha somente as caixas necessárias, em dias. Ex.: 30, 60 e 90. Deixe as demais vazias.</p><div class="terms" id="terms"></div><div class="actions"><button id="calc" type="button" class="btn-sec dest">Calcular vencimentos</button><button id="today" class="btn-sec" type="button">Usar data de hoje</button><button id="clear" class="btn-sec" type="button">Limpar prazos</button></div><p class="error" id="error" role="alert"></p></section><section class="painel result hidden" id="result" aria-live="polite"><h2>Datas de vencimento</h2><p class="summary" id="summary"></p><div id="items"></div><div class="actions"><button id="copy" type="button" class="btn-sec dest">Copiar vencimentos</button><button id="print" type="button" class="btn-sec">Imprimir</button></div></section><section class="painel ph" aria-hidden="true"><div><b>As datas aparecem aqui</b>Informe a data-base e os prazos e clique em Calcular vencimentos.</div></section></div><div class="aviso"><b>Regra utilizada:</b> dias corridos. A data-base corresponde a hoje mais os dias até o início da contagem. Cada prazo de faturamento é contado a partir dessa data-base, sem somar os dias de espera duas vezes. Feriados e finais de semana entram na contagem; não há prorrogação automática para o próximo dia útil.</div></main>
+<script>
+(()=>{'use strict';const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0'),format=new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'UTC'}),week=new Intl.DateTimeFormat('pt-BR',{weekday:'long',timeZone:'UTC'});let lines=[];const terms=$('terms');for(let i=1;i<=10;i++){const box=document.createElement('div'),label=document.createElement('label'),input=document.createElement('input');label.htmlFor='term'+i;label.textContent=i+'ª parcela';input.id='term'+i;input.type='number';input.min='0';input.max='36500';input.step='1';input.inputMode='numeric';input.placeholder='Dias';input.setAttribute('aria-label',i+'ª parcela em dias');box.append(label,input);terms.append(box);input.addEventListener('input',calculate)}function setToday(){const d=new Date();$('base').value=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;$('offset').value='0';calculate()}function calculate(){$('error').textContent='';$('result').classList.add('hidden');const base=$('base').value,offsetRaw=$('offset').value.trim();if(!/^\d{4}-\d{2}-\d{2}$/.test(base)){$('error').textContent='Selecione uma data-base válida.';return}if(!/^-?\d+$/.test(offsetRaw)||Math.abs(Number(offsetRaw))>36500){$('error').textContent='Informe o início da contagem entre -36.500 e 36.500 dias.';return}const offset=Number(offsetRaw),days=[];for(let i=1;i<=10;i++){const raw=$('term'+i).value.trim();if(raw==='')continue;if(!/^\d+$/.test(raw)||Number(raw)>36500){$('error').textContent='Confira a '+i+'ª parcela: use dias inteiros de 0 a 36.500.';return}days.push(Number(raw))}if(!days.length){$('error').textContent='Preencha pelo menos uma caixa de prazo.';return}const [y,m,d]=base.split('-').map(Number),start=new Date(Date.UTC(y,m-1,d,12));if(start.getUTCFullYear()!==y||start.getUTCMonth()!==m-1||start.getUTCDate()!==d){$('error').textContent='Data-base inválida.';return}lines=[];const holder=$('items');holder.replaceChildren();days.forEach((n,i)=>{const total=n+offset,date=new Date(start);date.setUTCDate(date.getUTCDate()+n);const dateStr=format.format(date),dayStr=week.format(date);lines.push(`${i+1}ª parcela (${n} dias de faturamento + ${offset} dias até a data-base = ${total} dias desde hoje): ${dateStr} (${dayStr})`);const item=document.createElement('div'),left=document.createElement('div'),label=document.createElement('span'),strong=document.createElement('strong'),small=document.createElement('small'),badge=document.createElement('span');item.className='item';label.textContent=`${i+1}ª parcela · prazo ${n} dias`;strong.textContent=dateStr;strong.style.display='block';small.textContent=`${dayStr} · ${n} dias após a data-base · ${total} dias desde hoje`;badge.className='pill';badge.textContent=`${total} dias desde hoje`;left.append(label,strong,small);item.append(left,badge);holder.append(item)});$('summary').textContent=`Data-base: ${format.format(start)} • Condição de faturamento: ${days.join(' / ')} dias • Dias até a data-base: ${offset} • ${days.length} parcela(s)`;$('result').classList.remove('hidden')}function localTodayUTC(){const d=new Date();return new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate(),12))}function syncFromBase(){const v=$('base').value;if(!/^\d{4}-\d{2}-\d{2}$/.test(v)){calculate();return}const [y,m,d]=v.split('-').map(Number),target=new Date(Date.UTC(y,m-1,d,12));if(target.getUTCFullYear()!==y||target.getUTCMonth()!==m-1||target.getUTCDate()!==d){calculate();return}const diff=Math.round((target-localTodayUTC())/86400000);$('offset').value=diff;calculate()}function syncFromOffset(){const raw=$('offset').value.trim();if(!/^-?\d+$/.test(raw)||Number(raw)>36500){calculate();return}const date=localTodayUTC();date.setUTCDate(date.getUTCDate()+Number(raw));$('base').value=`${date.getUTCFullYear()}-${pad(date.getUTCMonth()+1)}-${pad(date.getUTCDate())}`;calculate()}$('base').addEventListener('change',syncFromBase);$('offset').addEventListener('input',syncFromOffset);$('calc').addEventListener('click',calculate);$('today').addEventListener('click',setToday);$('clear').addEventListener('click',()=>{for(let i=1;i<=10;i++)$('term'+i).value='';calculate()});$('print').addEventListener('click',()=>window.print());$('copy').addEventListener('click',async()=>{const text=$('summary').textContent+'\n'+lines.join('\n');try{await navigator.clipboard.writeText(text);$('copy').textContent='Copiado!';setTimeout(()=>$('copy').textContent='Copiar vencimentos',1800)}catch(e){$('error').textContent='Cópia automática indisponível neste navegador.'}});$('term1').value='30';$('term2').value='60';$('term3').value='90';setToday()})();
+</script></body></html>
